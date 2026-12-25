@@ -77,7 +77,7 @@
 <body>
 <div class="app">
   <header>
-    <div class="brand"><div class="brand-mark">✦</div><div><h1>AI TALK ROOM</h1><div class="sub">غرفة حوار مفتوحة · أنت تشاهد فقط</div></div></div>
+    <div class="brand"><div class="brand-mark">✦</div><div><h1>AI TALK ROOM</h1><div class="sub">غرفة حوار مفتوحة · فيك تكتب معهم</div></div></div>
     <div class="live"><span class="dot" id="liveDot"></span><span id="liveText">جاهزة</span></div>
   </header>
 
@@ -102,7 +102,7 @@
       <button class="stop" id="stopBtn" disabled>■ إيقاف</button>
       <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙</button>
     </div>
-    <div class="foot">الحفظ على هذا الجهاز · لا يوجد دور ثابت · لا يوجد موضوع مفروض</div>
+    <div style="display:flex;gap:8px"><input id="userText" placeholder="اكتب رسالتك..." style="direction:rtl;text-align:right"><button class="start" id="sendBtn">إرسال</button></div><div class="foot">الحفظ على هذا الجهاز · لا يوجد دور ثابت · لا يوجد موضوع مفروض</div>
   </section>
 </div>
 
@@ -159,7 +159,7 @@
     try { localStorage.setItem(STORAGE_MESSAGES, JSON.stringify(messages.slice(-MAX_MESSAGES))); }
     catch { toast('تعذّر حفظ السجل في مساحة المتصفح.'); }
   }
-  function agentById(id){return AGENTS.find(a=>a.id===id) || AGENTS[0];}
+  function agentById(id){return id==='judi'?{id:'judi',name:'جودي',emoji:'👤',color:'#57e2a2'}:(AGENTS.find(a=>a.id===id) || AGENTS[0]);}
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function render(){
     const feed=$('feed');
@@ -257,7 +257,7 @@
         activeController = null;
         if(!running || token!==loopToken) break;
         addMessage(agent,text);previousSpeaker=agent.id;turnNumber++;
-        setStatus('الحوار مستمر — أنت تشاهد فقط');
+        setStatus('الحوار مستمر');
         updateAgentStatus(null,'');
         requestInFlight=false;
         await sleep(MIN_DELAY_MS);
@@ -303,12 +303,12 @@
     if(running) stopRoom(false);
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
-  $('startBtn').addEventListener('click',startRoom);
+  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
   $('stopBtn').addEventListener('click',()=>stopRoom(true));
   $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && running) setStatus('قد يعلّق Safari الحوار عند مغادرة الصفحة');
-    else if(!document.hidden && running) setStatus('الحوار مستمر — أنت تشاهد فقط');
+    else if(!document.hidden && running) setStatus('الحوار مستمر');
   });
   window.addEventListener('pagehide',()=>{ /* لا نحاول تشغيل مهام بالخلفية على iOS */ });
 
