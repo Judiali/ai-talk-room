@@ -347,7 +347,7 @@
         setStatus('الحوار مستمر');
         updateAgentStatus(null,'');
         requestInFlight=false;
-        {const t0=Date.now();while(running && token===loopToken && Date.now()-t0<25000 && !(messages.length && messages[messages.length-1].agent==='judi')) await sleep(500); await sleep(1200);}
+        {const t0=Date.now();while(running && token===loopToken && Date.now()-t0<8000 && !(messages.length && messages[messages.length-1].agent==='judi')) await sleep(500); await sleep(1200);}
       }catch(err){
         activeController = null;
         requestInFlight=false;updateAgentStatus(null,'');
@@ -403,7 +403,7 @@
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
   $('clearChat').addEventListener('click',()=>{messages=[];saveMessages();render();closeSettings();toast('انمسحت المحادثة. شغّل من جديد.');});
-  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
+  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
   $('stopBtn').addEventListener('click',()=>stopRoom(true));
   $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
   document.addEventListener('visibilitychange',()=>{
