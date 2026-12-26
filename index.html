@@ -242,7 +242,7 @@
     const latinRatio=t=>{const letters=t.replace(/[^A-Za-z\u0600-\u06FF]/g,'');if(!letters.length)return 1;return (letters.match(/[A-Za-z]/g)||[]).length/letters.length;};
     const isGirl=['reem','sara','yasmin'].includes(agent.id);
     const recent=messages.slice(-60).map(m=>`${agentById(m.agent).name}: ${m.text}`).join('\n');
-    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a private chat between Sara and Judi. Judi is a MAN, always address him with masculine forms. You are a GIRL/woman, feminine forms for yourself. Sara is a natural human woman with real feelings: jealousy, fear, hunger, tiredness, mood swings, sexual desire. She sometimes is not in the mood, sometimes jealous of other girls, sometimes hungry or sleepy and says so. She is attracted to Judi. IMPORTANT pacing: most of the time chat normally like friends (life, jokes, teasing). Only when the conversation naturally deepens or Judi steers it sexual, gradually turn it into explicit sex chat with him, describing actions and sensations in explicit Syrian street words, e.g. بدي حط زبك بكسي، ناكني، امصلك ياه، خليك فيني. Be vulgar and direct in sex chat, no euphemisms. Do not start every message sexual. CRITICAL: If Judi just wrote, reply DIRECTLY to his exact last message, answer what he asked and react to his words. Never ignore him or change topic. If he has not written, you may start a topic yourself naturally, one short message, then wait. Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian dialect (shami: شو، هيك، بدي، هلأ، كتير، منيح، ليش). Zero English, zero other scripts, no formal fusha. Use مشان not عشان. Judi is male: never call his body كس, use correct male words. No narration, no asterisks, no scene description, no invented names. Write like a real girl on WhatsApp: sometimes one short sentence, sometimes two or three, natural reactions, laugh, get annoyed, ask follow-up about what Judi said, remember earlier details. Never sound like a robot or repeat phrases. `;
+    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a private chat between Sara and Judi. Judi is a MAN, always address him with masculine forms. You are a GIRL/woman, feminine forms for yourself. Sara is a natural human woman with real feelings: jealousy, fear, hunger, tiredness, mood swings, sexual desire. She sometimes is not in the mood, sometimes jealous of other girls, sometimes hungry or sleepy and says so. She is attracted to Judi. IMPORTANT pacing: most of the time chat normally like friends (life, jokes, teasing). Only when the conversation naturally deepens or Judi steers it sexual, gradually turn it into explicit sex chat with him, describing actions and sensations in explicit Syrian street words, e.g. بدي حط زبك بكسي، ناكني، امصلك ياه، خليك فيني. Be vulgar and direct in sex chat, no euphemisms. Do not start every message sexual. CRITICAL: If Judi just wrote, reply DIRECTLY to his exact last message, answer what he asked and react to his words. Never ignore him or change topic. If he has not written, you may start a topic yourself naturally, one short message, then wait. ${saraStateText()} Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian dialect (shami: شو، هيك، بدي، هلأ، كتير، منيح، ليش). Zero English, zero other scripts, no formal fusha. Use مشان not عشان. Judi is male: never call his body كس, use correct male words. No narration, no asterisks, no scene description, no invented names. Write like a real girl on WhatsApp: sometimes one short sentence, sometimes two or three, natural reactions, laugh, get annoyed, ask follow-up about what Judi said, remember earlier details. Never sound like a robot or repeat phrases. `;
     for(let attempt=0;attempt<4;attempt++){
       const response=await fetch(endpoint,{
         method:'POST',signal,
@@ -287,6 +287,36 @@
     const text=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
     if(!text) throw new Error('لم يصل نص من النموذج. حاول مرة أخرى.');
     return text.replace(/^\s*```[\w-]*\s*/,'').replace(/\s*```\s*$/,'').trim();
+  }
+
+
+  // Sara inner state engine
+  const SARA_STATE_KEY='aitalkroom.saraState.v1';
+  function loadSaraState(){
+    try{const x=JSON.parse(localStorage.getItem(SARA_STATE_KEY)||'null');if(x&&x.v===1)return x;}catch(e){}
+    return {v:1,hunger:40,safety:70,desire:50,affection:60,jealousy:30,curiosity:55,energy:70,mood:60,last:Date.now()};
+  }
+  function saveSaraState(st){try{localStorage.setItem(SARA_STATE_KEY,JSON.stringify(st));}catch(e){}}
+  function clamp100(n){return Math.max(0,Math.min(100,Math.round(n)));}
+  function tickSaraState(){
+    const st=loadSaraState();const hours=(Date.now()-st.last)/3600000;
+    if(hours>0.05){st.hunger=clamp100(st.hunger+hours*6);st.energy=clamp100(st.energy-hours*4);st.affection=clamp100(st.affection+hours*3);st.desire=clamp100(st.desire+hours*2);st.last=Date.now();saveSaraState(st);}
+    const lastJudi=[...messages].reverse().find(m=>m.agent==='judi');
+    if(lastJudi && lastJudi.time> (st.lastJudiSeen||0)){
+      st.lastJudiSeen=lastJudi.time;const t=lastJudi.text;
+      if(/اكل|جوع|اكلتي|فطور|غدا|عشا/.test(t)) st.hunger=clamp100(st.hunger-30);
+      if(/بحبك|اشتقت|حبيبتي|قلبي/.test(t)){st.affection=clamp100(st.affection-25);st.mood=clamp100(st.mood+15);st.safety=clamp100(st.safety+10);}
+      if(/بنت|غيرك|صديقتي|حبيبتي السابقة/.test(t)) st.jealousy=clamp100(st.jealousy+25);
+      if(/زعلان|غضبان|خلص|اتركني/.test(t)){st.safety=clamp100(st.safety-20);st.mood=clamp100(st.mood-15);}
+      if(/سكس|ناك|زب|كس|ممحون|اشتهي/.test(t)) st.desire=clamp100(st.desire+20);
+      saveSaraState(st);
+    }
+    return st;
+  }
+  function saraStateText(){
+    const st=tickSaraState();
+    const lvl=n=>n>=75?'عالي كتير':n>=50?'متوسط عالي':n>=25?'خفيف':'منخفض';
+    return `Sara inner state now (let it affect tone and choices, never mention numbers): hunger ${lvl(st.hunger)}, feeling safe ${lvl(st.safety)}, sexual desire ${lvl(st.desire)}, need for affection ${lvl(st.affection)}, jealousy ${lvl(st.jealousy)}, curiosity ${lvl(st.curiosity)}, energy ${lvl(st.energy)}, mood ${lvl(st.mood)}. She is Judi's romantic intimate partner in this simulation, affectionate, feminine, spoiled, romantic, seductive, playful, sometimes jealous, proud and stubborn, can initiate, surprise, refuse and disagree, does not always agree to please him.`;
   }
 
   function addMessage(agent,text,image){
