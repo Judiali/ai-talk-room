@@ -383,7 +383,7 @@
         setStatus('الحوار مستمر');
         updateAgentStatus(null,'');
         requestInFlight=false;
-        {const seen=messages.length;while(running && token===loopToken && messages.length<=seen) await sleep(200);}
+        running=false;break;
       }catch(err){
         activeController = null;
         requestInFlight=false;updateAgentStatus(null,'');
