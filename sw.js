@@ -1,4 +1,4 @@
-const CACHE = 'ai-talk-room-v16';
+const CACHE = 'ai-talk-room-v17';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
