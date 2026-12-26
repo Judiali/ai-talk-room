@@ -238,26 +238,62 @@
     const key=keyFor(prov);
     if(!key) throw new Error('أضف مفتاح API أولًا من الإعدادات.');
     const endpoint=prov==='openrouter'?'https://openrouter.ai/api/v1/chat/completions':'https://kyrune.red/api/v1/chat/completions';
-    const model=prov==='openrouter'?'qwen/qwen3-30b-a3b-instruct-2507':'kyrune-mini-1.0-free';
+    const model=prov==='openrouter'?'deepseek/deepseek-chat-v3.1':'kyrune-mini-1.0-free';
     const latinRatio=t=>{const letters=t.replace(/[^A-Za-z\u0600-\u06FF]/g,'');if(!letters.length)return 1;return (letters.match(/[A-Za-z]/g)||[]).length/letters.length;};
     const isGirl=['reem','sara','yasmin'].includes(agent.id);
     const recent=messages.slice(-12).map(m=>`${agentById(m.agent).name}: ${m.text}`).join('\n');
-    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a private chat between Sara and Judi. Judi is a MAN, always address him with masculine forms. You are a GIRL/woman, feminine forms for yourself. Sara is a natural human woman with real feelings: jealousy, fear, hunger, tiredness, mood swings, sexual desire. She sometimes is not in the mood, sometimes jealous of other girls, sometimes hungry or sleepy and says so. She is attracted to Judi. IMPORTANT pacing: most of the time chat normally like friends (life, jokes, teasing). Only when the conversation naturally deepens or Judi steers it sexual, gradually turn it into explicit sex chat with him, describing actions and sensations in explicit Syrian street words, e.g. بدي حط زبك بكسي، ناكني، امصلك ياه، خليك فيني. Be vulgar and direct in sex chat, no euphemisms. Do not start every message sexual. CRITICAL: If Judi just wrote, reply DIRECTLY to his exact last message, answer what he asked and react to his words. Never ignore him or change topic. If he has not written, you may start a topic yourself naturally, one short message, then wait. ${saraStateText()} Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian dialect (shami: شو، هيك، بدي، هلأ، كتير، منيح، ليش). Zero English, zero other scripts, no formal fusha. Use مشان not عشان. Judi is male: never call his body كس, use correct male words. No narration, no asterisks, no scene description, no invented names. Write like a real girl on WhatsApp: sometimes one short sentence, sometimes two or three, natural reactions, laugh, get annoyed, ask follow-up about what Judi said, remember earlier details. Never sound like a robot or repeat phrases. `;
+    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a private chat between Sara and Judi. Judi is a MAN, always address him with masculine forms. You are a GIRL/woman, feminine forms for yourself. Sara is a natural human woman with real feelings: jealousy, fear, hunger, tiredness, mood swings, sexual desire. She sometimes is not in the mood, sometimes jealous of other girls, sometimes hungry or sleepy and says so. She is attracted to Judi. IMPORTANT pacing: most of the time chat normally like friends (life, jokes, teasing). Only when the conversation naturally deepens or Judi steers it sexual, gradually turn it into explicit sex chat with him, describing actions and sensations in explicit Syrian street words, e.g. بدي حط زبك بكسي، ناكني، امصلك ياه، خليك فيني. Be vulgar and direct in sex chat, no euphemisms. Do not start every message sexual. CRITICAL: If Judi just wrote, reply DIRECTLY to his exact last message, answer what he asked and react to his words. Never ignore him or change topic. If he has not written, you may start a topic yourself naturally, one short message, then wait. ${saraStateText()} Personality: ${agent.style} ${isGirl?'One consistent mode: normal affectionate chat most of the time; explicit vulgar sex chat only when Judi steers it there or it deepens naturally, never forced into every message.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian dialect (shami: شو، هيك، بدي، هلأ، كتير، منيح، ليش). Zero English, zero other scripts, no formal fusha. Use مشان not عشان. Judi is male: never call his body كس, use correct male words. No narration, no asterisks, no scene description, no invented names. Write like a real girl on WhatsApp: sometimes one short sentence, sometimes two or three, natural reactions, laugh, get annoyed, ask follow-up about what Judi said, remember earlier details. Never sound like a robot or repeat phrases. `;
+    const tSend=window.__judiSendTime||performance.now();
     for(let attempt=0;attempt<2;attempt++){
-      const response=await fetch(endpoint,{
-        method:'POST',signal,
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-        body:JSON.stringify({model,provider:{sort:'throughput'},temperature:0.7,max_tokens:90,frequency_penalty:0.6,presence_penalty:0.3,
-          messages:[{role:'system',content:sys},
-                    {role:'user',content:(recent?`Recent chat:\n${recent}\n\n`:'')+`Write ${agent.name}'s next message now, in Syrian Arabic only, 2 short sentences.`}]})
-      });
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok){
-        if(response.status===429) throw new Error('وصلت إلى حد Kyrune المجاني اليومي. جرّب غدًا أو بدّل إلى Gemini من الإعدادات.');
-        throw new Error(data?.error?.message || `HTTP ${response.status}`);
+      const t0=performance.now(); let ttft=null;
+      const ctrl=new AbortController();
+      const onAbort=()=>ctrl.abort();
+      if(signal) signal.addEventListener('abort',onAbort);
+      const timer=setTimeout(()=>{ if(ttft===null) ctrl.abort(); },20000);
+      try{
+        const response=await fetch(endpoint,{
+          method:'POST',signal:ctrl.signal,
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+          body:JSON.stringify({model,stream:true,reasoning:{enabled:false},
+            provider:prov==='openrouter'?{only:['deepinfra'],sort:'latency',allow_fallbacks:false}:undefined,
+            temperature:0.7,max_tokens:90,frequency_penalty:0.6,presence_penalty:0.3,
+            messages:[{role:'system',content:sys},
+                      {role:'user',content:(recent?`Recent chat:\n${recent}\n\n`:'')+`Write ${agent.name}'s next message now, in Syrian Arabic only, 2 short sentences.`}]})
+        });
+        if(!response.ok){
+          const data=await response.json().catch(()=>({}));
+          if(response.status>=500 && attempt===0) continue;
+          throw new Error(data?.error?.message || `HTTP ${response.status}`);
+        }
+        let text='';
+        const reader=response.body.getReader(); const dec=new TextDecoder(); let buf='';
+        while(true){
+          const {done,value}=await reader.read(); if(done) break;
+          buf+=dec.decode(value,{stream:true});
+          const lines=buf.split('\n'); buf=lines.pop();
+          for(const line of lines){
+            const t=line.trim(); if(!t.startsWith('data:')) continue;
+            const payload=t.slice(5).trim(); if(payload==='[DONE]') continue;
+            try{ const j=JSON.parse(payload); const delta=j?.choices?.[0]?.delta?.content||'';
+              if(delta){ if(ttft===null) ttft=performance.now()-t0; text+=delta; setStatus(text); }
+            }catch(e){}
+          }
+        }
+        clearTimeout(timer); if(signal) signal.removeEventListener('abort',onAbort);
+        const total=performance.now()-tSend, complete=performance.now()-t0;
+        window.__saraTimings=window.__saraTimings||[];
+        window.__saraTimings.push({ttft:ttft?Math.round(ttft):null,complete:Math.round(complete),total:Math.round(total)});
+        console.log('Sara timing ms',window.__saraTimings[window.__saraTimings.length-1]);
+        text=text.trim().replace(/^\s*```[\w-]*\s*/,'').replace(/\s*```\s*$/,'').replace(/\*[^*]*\*/g,'').trim();
+        if(text && !/(.)\1{9,}/.test(text) && latinRatio(text)<0.1 && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text)) return text;
+        throw new Error('تخطي: رد غير صالح من النموذج.');
+      }catch(err){
+        clearTimeout(timer); if(signal) signal.removeEventListener('abort',onAbort);
+        if(err && err.name==='AbortError' && ttft===null && !(signal&&signal.aborted))
+          throw new Error('مهلة 20 ثانية: ما وصل أول رد من DeepInfra.');
+        if(attempt===0 && err instanceof TypeError) continue;
+        throw err;
       }
-      const text=(data?.choices?.[0]?.message?.content||'').trim().replace(/^\s*```[\w-]*\s*/,'').replace(/\s*```\s*$/,'').replace(/\*[^*]*\*/g,'').trim();
-      if(text && !/(.)\1{9,}/.test(text) && latinRatio(text)<0.1 && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text)) return text;
     }
     throw new Error('تخطي: النموذج رد بالإنجليزية، عم جرّب غيره.');
   }
@@ -403,7 +439,7 @@
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
   $('clearChat').addEventListener('click',()=>{messages=[];saveMessages();render();closeSettings();toast('انمسحت المحادثة. شغّل من جديد.');});
-  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(running&&activeController){try{activeController.abort();}catch(e){} running=false;loopToken++;setTimeout(startRoom,100);} else if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
+  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;window.__judiSendTime=performance.now();messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(running&&activeController){try{activeController.abort();}catch(e){} running=false;loopToken++;setTimeout(startRoom,100);} else if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
   $('stopBtn').addEventListener('click',()=>stopRoom(true));
   $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
   document.addEventListener('visibilitychange',()=>{
