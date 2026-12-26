@@ -119,6 +119,9 @@
     <a class="small-link" id="keyLink" href="https://kyrune.red/api/?app=janitor" target="_blank" rel="noopener">فتح صفحة إنشاء مفتاح Kyrune المجاني ↗</a>
     <label for="apiKey">مفتاح API</label>
     <input id="apiKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا" spellcheck="false">
+    <label for="veniceKey" style="margin-top:12px;display:block">مفتاح Venice للصور (عري كامل)</label>
+    <input id="veniceKey" type="password" autocomplete="off" placeholder="الصق مفتاح Venice هنا" spellcheck="false">
+    <p class="hint"><a href="https://venice.ai/settings/api" target="_blank" rel="noopener">فتح صفحة مفاتيح ورصيد Venice ↗</a></p>
     <p class="privacy">المفتاح يُحفظ محليًا في متصفح هذا الجهاز ولا يُرفع إلى GitHub. لا تضع أسرارًا أو معلومات خاصة في هذه الغرفة.</p>
     <div class="modal-actions"><button class="save" id="saveSettings">حفظ الإعدادات</button><button class="cancel" id="closeSettings">إغلاق</button></div>
     <div class="modal-actions"><button class="cancel" id="forgetKey">حذف المفتاح المحفوظ</button><button class="cancel" id="clearChat">مسح المحادثة</button></div>
@@ -134,6 +137,7 @@
   const STORAGE_KEY = 'aitalkroom.geminiKey.v1';
   const STORAGE_KYRUNE_KEY = 'aitalkroom.kyruneKey.v1';
   const STORAGE_OPENROUTER_KEY = 'aitalkroom.openrouterKey.v1';
+  const STORAGE_VENICE_KEY = 'aitalkroom.veniceKey.v1';
   const STORAGE_PROVIDER = 'aitalkroom.provider.v1';
   const provider=()=>localStorage.getItem(STORAGE_PROVIDER)||'openrouter';
   const keyFor=prov=>localStorage.getItem(prov==='kyrune'?STORAGE_KYRUNE_KEY:prov==='openrouter'?STORAGE_OPENROUTER_KEY:STORAGE_KEY)||'';
@@ -224,20 +228,20 @@
 
   const GIRL_LOOK={reem:'long black hair, green eyes, curvy body',sara:'long brown hair, hazel eyes, slim curvy body',yasmin:'long dark wavy hair, brown eyes, curvy body'};
   async function generateGirlImage(agent,signal){
-    const key=keyFor('openrouter'); if(!key) return null;
-    const outfits=['black lace lingerie','red satin lingerie','white lace lingerie','silky short nightgown','tight red dress'];
-    const outfit=outfits[Math.floor(Math.random()*outfits.length)];
-    const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+    const key=localStorage.getItem(STORAGE_VENICE_KEY)||''; if(!key) return null;
+    const poses=['lying on a bed, full body','standing in a bedroom, full body','sitting on a bed, full body','in a shower, wet skin, full body'];
+    const pose=poses[Math.floor(Math.random()*poses.length)];
+    const response=await fetch('https://api.venice.ai/api/v1/image/generate',{
       method:'POST',signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body:JSON.stringify({model:'google/gemini-2.5-flash-image',modalities:['image','text'],
-        messages:[{role:'user',content:`Photorealistic selfie of a beautiful adult Syrian woman in her late 20s, ${GIRL_LOOK[agent.id]||''}, wearing ${outfit}, sexy confident pose in a bedroom, soft warm light, looking at camera, tasteful, no nudity.`}]})
+      body:JSON.stringify({model:'lustify-v8',safe_mode:false,width:832,height:1216,format:'jpeg',
+        prompt:`Photorealistic explicit nude photo of a beautiful adult Syrian woman in her late 20s, ${GIRL_LOOK[agent.id]||''}, completely naked, ${pose}, sexy confident expression, looking at camera, soft warm light, detailed skin.`,
+        negative_prompt:'blurry, deformed, cartoon, anime, clothes, underwear'})
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok) return null;
-    const msg=data?.choices?.[0]?.message||{};
-    const img=(msg.images&&msg.images[0]&&(msg.images[0].image_url?.url||msg.images[0].url))||null;
-    return img;
+    const b64=data?.images?.[0];
+    return b64?('data:image/jpeg;base64,'+b64):null;
   }
   async function askKyrune(agent, signal){
     const prov=provider();
@@ -316,7 +320,7 @@
         let image=null;
         const lastJudi=[...messages].reverse().find(m=>m.agent==='judi');
         const wantsPic=lastJudi && /صورة|صوري|صور/.test(lastJudi.text) && (Date.now()-lastJudi.time<180000);
-        if(provider()==='openrouter' && GIRL_LOOK[agent.id] && (wantsPic || turnNumber%8===7)){
+        if(GIRL_LOOK[agent.id] && (wantsPic || turnNumber%8===7)){
           try{ image=await generateGirlImage(agent,activeController.signal); }catch(e){}
         }
         addMessage(agent,text,image);previousSpeaker=agent.id;turnNumber++;
@@ -358,7 +362,7 @@
     else{link.href='https://aistudio.google.com/app/apikey';link.textContent='فتح صفحة إنشاء مفتاح Google AI Studio ↗';}
   }
   function openSettings(){
-    $('provider').value=provider();syncSettingsUI();
+    $('provider').value=provider();$('veniceKey').value=localStorage.getItem(STORAGE_VENICE_KEY)||'';syncSettingsUI();
     $('settingsModal').classList.add('show');
   }
   function closeSettings(){$('settingsModal').classList.remove('show');}
@@ -369,11 +373,12 @@
     const key=$('apiKey').value.trim();
     if(!key){toast('أدخل المفتاح أولًا.');return;}
     localStorage.setItem(STORAGE_PROVIDER,$('provider').value);
+    localStorage.setItem(STORAGE_VENICE_KEY,$('veniceKey').value.trim());
     localStorage.setItem($('provider').value==='kyrune'?STORAGE_KYRUNE_KEY:$('provider').value==='openrouter'?STORAGE_OPENROUTER_KEY:STORAGE_KEY,key);
     closeSettings();setStatus('المفتاح محفوظ. يمكنك تشغيل الحوار.',false);toast('تم حفظ الإعدادات على هذا الجهاز.');
   });
   $('forgetKey').addEventListener('click',()=>{
-    localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(STORAGE_KYRUNE_KEY);localStorage.removeItem(STORAGE_OPENROUTER_KEY);$('apiKey').value='';
+    localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(STORAGE_KYRUNE_KEY);localStorage.removeItem(STORAGE_OPENROUTER_KEY);localStorage.removeItem(STORAGE_VENICE_KEY);$('apiKey').value='';$('veniceKey').value='';
     if(running) stopRoom(false);
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
