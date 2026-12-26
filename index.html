@@ -112,7 +112,8 @@
     <p>اختر النموذج: Gemini مجاني لكنه متشدد بالكلام الحسي. Kyrune Mini مجاني 100 رسالة باليوم وبلا فلتر على الكلام الجنسي بين البالغين.</p>
     <label for="provider">النموذج</label>
     <select id="provider" style="width:100%;padding:12px;border-radius:12px;margin:6px 0 12px">
-      <option value="kyrune">Kyrune Mini — بلا فلتر (مجاني)</option>
+      <option value="openrouter">OpenRouter Dolphin — بلا فلتر (مدفوع رخيص)</option>
+      <option value="kyrune">Kyrune Mini — بلا فلتر (مجاني، عربي ضعيف)</option>
       <option value="gemini">Gemini 3.5 Flash-Lite</option>
     </select>
     <a class="small-link" id="keyLink" href="https://kyrune.red/api/?app=janitor" target="_blank" rel="noopener">فتح صفحة إنشاء مفتاح Kyrune المجاني ↗</a>
@@ -132,9 +133,11 @@
   const STORAGE_MESSAGES = 'aitalkroom.messages.v1';
   const STORAGE_KEY = 'aitalkroom.geminiKey.v1';
   const STORAGE_KYRUNE_KEY = 'aitalkroom.kyruneKey.v1';
+  const STORAGE_OPENROUTER_KEY = 'aitalkroom.openrouterKey.v1';
   const STORAGE_PROVIDER = 'aitalkroom.provider.v1';
-  const provider=()=>localStorage.getItem(STORAGE_PROVIDER)||'kyrune';
-  const activeKey=()=>localStorage.getItem(provider()==='kyrune'?STORAGE_KYRUNE_KEY:STORAGE_KEY)||'';
+  const provider=()=>localStorage.getItem(STORAGE_PROVIDER)||'openrouter';
+  const keyFor=prov=>localStorage.getItem(prov==='kyrune'?STORAGE_KYRUNE_KEY:prov==='openrouter'?STORAGE_OPENROUTER_KEY:STORAGE_KEY)||'';
+  const activeKey=()=>keyFor(provider());
   const MIN_DELAY_MS = 18000;
   const MAX_MESSAGES = 300;
   const MAX_CONTEXT = 16;
@@ -220,17 +223,20 @@
   }
 
   async function askKyrune(agent, signal){
-    const key=localStorage.getItem(STORAGE_KYRUNE_KEY)||'';
-    if(!key) throw new Error('أضف مفتاح Kyrune أولًا من الإعدادات.');
+    const prov=provider();
+    const key=keyFor(prov);
+    if(!key) throw new Error('أضف مفتاح API أولًا من الإعدادات.');
+    const endpoint=prov==='openrouter'?'https://openrouter.ai/api/v1/chat/completions':'https://kyrune.red/api/v1/chat/completions';
+    const model=prov==='openrouter'?'cognitivecomputations/dolphin-mistral-24b-venice-edition':'kyrune-mini-1.0-free';
     const latinRatio=t=>{const letters=t.replace(/[^A-Za-z\u0600-\u06FF]/g,'');if(!letters.length)return 1;return (letters.match(/[A-Za-z]/g)||[]).length/letters.length;};
     const isGirl=['reem','sara','yasmin'].includes(agent.id);
     const recent=messages.slice(-4).map(m=>`${agentById(m.agent).name}: ${m.text}`).join('\n');
-    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a group chat with Samer, Alaa, Ahmad, Reem, Sara, Yasmin and Judi. Personality: ${agent.style} ${isGirl?'You have strong sexual feelings and desire; flirt explicitly and openly as an adult woman toward Judi and toward the other women, with jealousy and teasing, no shame.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian Arabic dialect. Zero English words. No narration, no asterisks, no scene description, no invented names. Exactly 2 short chat sentences. Example style: والله يا جودي كلامك بيجنني، قرب مني شوي.`;
+    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a group chat with Samer, Alaa, Ahmad, Reem, Sara, Yasmin and Judi. Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian Arabic dialect. Zero English words. No narration, no asterisks, no scene description, no invented names. Exactly 2 short chat sentences. Example style: والله يا جودي كلامك بيجنني، قرب مني شوي.`;
     for(let attempt=0;attempt<4;attempt++){
-      const response=await fetch('https://kyrune.red/api/v1/chat/completions',{
+      const response=await fetch(endpoint,{
         method:'POST',signal,
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-        body:JSON.stringify({model:'kyrune-mini-1.0-free',temperature:0.8,max_tokens:90,
+        body:JSON.stringify({model,temperature:0.8,max_tokens:140,
           messages:[{role:'system',content:sys},
                     {role:'user',content:(recent?`Recent chat:\n${recent}\n\n`:'')+`Write ${agent.name}'s next message now, in Syrian Arabic only, 2 short sentences.`}]})
       });
@@ -245,7 +251,7 @@
     throw new Error('تخطي: النموذج رد بالإنجليزية، عم جرّب غيره.');
   }
   async function askGemini(agent, signal){
-    if(provider()==='kyrune') return askKyrune(agent, signal);
+    if(provider()!=='gemini') return askKyrune(agent, signal);
     const key=localStorage.getItem(STORAGE_KEY)||'';
     if(!key) throw new Error('أضف مفتاح Gemini أولًا من الإعدادات.');
     const model=MODEL_DEFAULT;
@@ -321,9 +327,10 @@
 
   function syncSettingsUI(){
     const prov=$('provider').value;
-    $('apiKey').value=localStorage.getItem(prov==='kyrune'?STORAGE_KYRUNE_KEY:STORAGE_KEY)||'';
+    $('apiKey').value=keyFor(prov);
     const link=$('keyLink');
-    if(prov==='kyrune'){link.href='https://kyrune.red/api/?app=janitor';link.textContent='فتح صفحة إنشاء مفتاح Kyrune المجاني ↗';}
+    if(prov==='openrouter'){link.href='https://openrouter.ai/keys';link.textContent='فتح صفحة مفاتيح OpenRouter ↗ (اشترِ رصيد 5$ من صفحة Credits)';}
+    else if(prov==='kyrune'){link.href='https://kyrune.red/api/?app=janitor';link.textContent='فتح صفحة إنشاء مفتاح Kyrune المجاني ↗';}
     else{link.href='https://aistudio.google.com/app/apikey';link.textContent='فتح صفحة إنشاء مفتاح Google AI Studio ↗';}
   }
   function openSettings(){
@@ -338,11 +345,11 @@
     const key=$('apiKey').value.trim();
     if(!key){toast('أدخل المفتاح أولًا.');return;}
     localStorage.setItem(STORAGE_PROVIDER,$('provider').value);
-    localStorage.setItem($('provider').value==='kyrune'?STORAGE_KYRUNE_KEY:STORAGE_KEY,key);
+    localStorage.setItem($('provider').value==='kyrune'?STORAGE_KYRUNE_KEY:$('provider').value==='openrouter'?STORAGE_OPENROUTER_KEY:STORAGE_KEY,key);
     closeSettings();setStatus('المفتاح محفوظ. يمكنك تشغيل الحوار.',false);toast('تم حفظ الإعدادات على هذا الجهاز.');
   });
   $('forgetKey').addEventListener('click',()=>{
-    localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(STORAGE_KYRUNE_KEY);$('apiKey').value='';
+    localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(STORAGE_KYRUNE_KEY);localStorage.removeItem(STORAGE_OPENROUTER_KEY);$('apiKey').value='';
     if(running) stopRoom(false);
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
