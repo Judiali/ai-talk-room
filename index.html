@@ -347,13 +347,13 @@
         setStatus('الحوار مستمر');
         updateAgentStatus(null,'');
         requestInFlight=false;
-        {const t0=Date.now();while(running && token===loopToken && Date.now()-t0<8000 && !(messages.length && messages[messages.length-1].agent==='judi')) await sleep(500); await sleep(1200);}
+        {if(messages.length && messages[messages.length-1].agent!=='judi'){const t0=Date.now();while(running && token===loopToken && Date.now()-t0<45000 && !(messages.length && messages[messages.length-1].agent==='judi')) await sleep(200);}}
       }catch(err){
         activeController = null;
         requestInFlight=false;updateAgentStatus(null,'');
         if(err && err.name==='AbortError') break;
         setStatus(err.message,false);toast(err.message);
-        if(String(err.message).startsWith('تخطي')){await sleep(3000);continue;}
+        if(String(err.message).startsWith('تخطي')){continue;}
         if(String(err.message).includes('حد الطلبات المجاني')) await sleep(60000);
         else {stopRoom(false);break;}
       }
