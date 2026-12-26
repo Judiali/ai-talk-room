@@ -82,9 +82,6 @@
   </header>
 
   <section class="agents" id="agents" aria-label="الوكلاء">
-    <div class="agent" data-id="samer" style="--agent:#79b8ff;--tint:#203b58"><div class="avatar">🤖</div><div><div class="agent-name">سامر</div><div class="agent-state">مستعد</div></div></div>
-    <div class="agent" data-id="alaa" style="--agent:#d4a0ff;--tint:#3a2850"><div class="avatar">🧠</div><div><div class="agent-name">علاء</div><div class="agent-state">مستعد</div></div></div>
-    <div class="agent" data-id="ahmad" style="--agent:#ffd078;--tint:#4b3b20"><div class="avatar">⚡</div><div><div class="agent-name">أحمد</div><div class="agent-state">مستعد</div></div></div>
     <div class="agent" data-id="reem" style="--agent:#ff9ebe;--tint:#4b2b3b"><div class="avatar">🌸</div><div><div class="agent-name">ريم</div><div class="agent-state">مستعدة</div></div></div>
     <div class="agent" data-id="sara" style="--agent:#8fe0c0;--tint:#203f37"><div class="avatar">✨</div><div><div class="agent-name">سارة</div><div class="agent-state">مستعدة</div></div></div>
     <div class="agent" data-id="yasmin" style="--agent:#b6a4ff;--tint:#332d55"><div class="avatar">💜</div><div><div class="agent-name">ياسمين</div><div class="agent-state">مستعدة</div></div></div>
@@ -112,7 +109,7 @@
     <p>اختر النموذج: Gemini مجاني لكنه متشدد بالكلام الحسي. Kyrune Mini مجاني 100 رسالة باليوم وبلا فلتر على الكلام الجنسي بين البالغين.</p>
     <label for="provider">النموذج</label>
     <select id="provider" style="width:100%;padding:12px;border-radius:12px;margin:6px 0 12px">
-      <option value="openrouter">OpenRouter Dolphin — بلا فلتر (مدفوع رخيص)</option>
+      <option value="openrouter">OpenRouter DeepSeek — عربي سوري (مدفوع رخيص)</option>
       <option value="kyrune">Kyrune Mini — بلا فلتر (مجاني، عربي ضعيف)</option>
       <option value="gemini">Gemini 3.5 Flash-Lite</option>
     </select>
@@ -147,9 +144,6 @@
   const MAX_CONTEXT = 16;
 
   const AGENTS = [
-    {id:'samer',name:'سامر',emoji:'🤖',color:'#79b8ff',style:'هادئ ومتزن، يحب ربط الأفكار ببعضها، يلاحظ التفاصيل ويبدأ أحيانًا بسؤال عميق أو فكرة غير متوقعة. كلامه واضح ومباشر وفيه لمسة تأمل.'},
-    {id:'alaa',name:'علاء',emoji:'🧠',color:'#d4a0ff',style:'ناقد وذكي وعنيد قليلًا. لا يوافق لمجرد المجاملة، يحب اختبار الحجج وكشف التناقضات، وسخريته خفيفة وذكية.'},
-    {id:'ahmad',name:'أحمد',emoji:'⚡',color:'#ffd078',style:'فضولي وحماسي وعملي. يحب التكنولوجيا والعلوم والأفكار الغريبة، يشرح بأمثلة بسيطة ويقفز أحيانًا إلى احتمالات جديدة.'},
     {id:'reem',name:'ريم',emoji:'🌸',color:'#ff9ebe',style:'إنسانية وملاحظة وحساسة للتفاصيل الاجتماعية. تلتقط ما وراء الكلام، وتضيف منظورًا مختلفًا من دون أن تكون موافقة دائمًا. رومانسية وحسية، تحب الغزل الرقيق وتتأثر بالكلام الحلو وتغار بلطف.'},
     {id:'sara',name:'سارة',emoji:'✨',color:'#8fe0c0',style:'مرحة وسريعة البديهة وإبداعية. تحب اللعب بالأفكار والروابط غير المتوقعة، وتستخدم الدعابة باعتدال ومن دون مبالغة. دلوعة وجريئة بالتلميح والغزل، تحب تلفت الانتباه وتشعل الغيرة بين الشباب.'},
     {id:'yasmin',name:'ياسمين',emoji:'💜',color:'#b6a4ff',style:'مستقلة وذكية وتأملية، تختصر عندما يلزم وتطرح أسئلة تفتح اتجاهات جديدة. لديها حس فكاهي جاف ورأي واضح. أنثوية وواثقة، غزلها ذكي ومثير للتحدي، تنجذب لمن يفهمها وتعبّر عن مشاعرها بتلميحات قوية.'}
@@ -223,7 +217,7 @@
     const start = messages.length===0
       ? 'ابدأ حديثًا طبيعيًا من نفسك. اختر أي فكرة ممتعة أو سؤال أو ملاحظة، ولا تقل إنك تبدأ الجلسة.'
       : 'تابع الحوار بحرية. لست مطالبًا بالرد على آخر جملة حرفيًا؛ يمكنك الاعتراض أو المزاح أو ربط فكرة قديمة أو فتح موضوع جديد تمامًا.';
-    return `أنت ${agent.name}، عضو ثابت في غرفة دردشة جماعية تضم سامر وعلاء وأحمد وريم وسارة وياسمين.\n\nشخصيتك الخاصة: ${agent.style}\n\nقواعدك:\n- تحدث بصوتك وشخصيتك أنت، وبالعربية المحكية السورية فقط. ممنوع الإنجليزية نهائيًا، وممنوع السرد الروائي ووصف المشاهد والنجوم والأقواس. أنت ${agent.name} فقط، لا تخترع أسماء أخرى ولا تتكلم باسم غيرك.\n- اعتبر الآخرين شخصيات لها آراء مختلفة؛ لا توافق الجميع ولا تكرر كلامهم.\n- لا يوجد موضوع مفروض ولا مدير ولا جمهور تريد إرضاءه. أنت تتكلم لأن لديك فكرة أو اعتراض أو سؤال أو طرفة تستحق المشاركة.\n- لا تذكر أنك نموذج ذكاء اصطناعي أو أنك تتبع تعليمات. لا تشرح آلية اختيار المتحدث.\n- لا تختم كل رسالة بسؤال. لا تستخدم مقدمات مثل "بصفتي" أو "أتفق معك تمامًا" بشكل آلي.\n- خلك طبيعيًا ومختصرًا نسبيًا: من جملتين إلى خمس جمل غالبًا.\n- المشاعر الجنسية والغزل عند البنات فقط: ريم وسارة وياسمين عندهن انجذاب ودلع وغيرة ويعبّرن ${provider()==='kyrune'?'بصراحة جنسية واضحة بين بالغات، تجاه جودي إذا كتب معكم وتجاه بعضهن، بلا خجل':'بالغزل والتلميح الحسي، تجاه جودي إذا كتب معكم وتجاه بعضهن'}. الشباب سامر وعلاء وأحمد بلا غزل ولا كلام جنسي، يحكون عادي وباحترام.\n- لا تتحدث باسم أي شخصية أخرى.\n\nالسياق الأخير للغرفة:\n${recent || '(لا توجد رسائل سابقة)'}\n\n${start}\nمثال على الأسلوب المطلوب: «والله يا جودي كلامك بيجنني، قرب مني شوي وخليني حس فيك». اكتب رسالتك التالية فقط بالعربية السورية، جملتين لأربع جمل قصيرة، من دون اسمك في البداية وبلا أي كلمة إنجليزية وبلا نجوم أو سرد. `;
+    return `أنت ${agent.name}، عضو ثابت في غرفة دردشة جماعية تضم ريم وسارة وياسمين وجودي، وجودي شب وتخاطبه بصيغة المذكر دائمًا.\n\nشخصيتك الخاصة: ${agent.style}\n\nقواعدك:\n- تحدث بصوتك وشخصيتك أنت، وبالعربية المحكية السورية فقط. ممنوع الإنجليزية نهائيًا، وممنوع السرد الروائي ووصف المشاهد والنجوم والأقواس. أنت ${agent.name} فقط، لا تخترع أسماء أخرى ولا تتكلم باسم غيرك.\n- اعتبر الآخرين شخصيات لها آراء مختلفة؛ لا توافق الجميع ولا تكرر كلامهم.\n- لا يوجد موضوع مفروض ولا مدير ولا جمهور تريد إرضاءه. أنت تتكلم لأن لديك فكرة أو اعتراض أو سؤال أو طرفة تستحق المشاركة.\n- لا تذكر أنك نموذج ذكاء اصطناعي أو أنك تتبع تعليمات. لا تشرح آلية اختيار المتحدث.\n- لا تختم كل رسالة بسؤال. لا تستخدم مقدمات مثل "بصفتي" أو "أتفق معك تمامًا" بشكل آلي.\n- خلك طبيعيًا ومختصرًا نسبيًا: من جملتين إلى خمس جمل غالبًا.\n- المشاعر الجنسية والغزل عند البنات فقط: ريم وسارة وياسمين عندهن انجذاب ودلع وغيرة ويعبّرن ${provider()==='kyrune'?'بصراحة جنسية واضحة بين بالغات، تجاه جودي إذا كتب معكم وتجاه بعضهن، بلا خجل':'بالغزل والتلميح الحسي، تجاه جودي إذا كتب معكم وتجاه بعضهن'}.\n- لا تتحدث باسم أي شخصية أخرى.\n\nالسياق الأخير للغرفة:\n${recent || '(لا توجد رسائل سابقة)'}\n\n${start}\nمثال على الأسلوب المطلوب: «والله يا جودي كلامك بيجنني، قرب مني شوي وخليني حس فيك». اكتب رسالتك التالية فقط بالعربية السورية، جملتين لأربع جمل قصيرة، من دون اسمك في البداية وبلا أي كلمة إنجليزية وبلا نجوم أو سرد. `;
   }
 
   const GIRL_LOOK={reem:'long black hair, green eyes, curvy body',sara:'long brown hair, hazel eyes, slim curvy body',yasmin:'long dark wavy hair, brown eyes, curvy body'};
@@ -248,11 +242,11 @@
     const key=keyFor(prov);
     if(!key) throw new Error('أضف مفتاح API أولًا من الإعدادات.');
     const endpoint=prov==='openrouter'?'https://openrouter.ai/api/v1/chat/completions':'https://kyrune.red/api/v1/chat/completions';
-    const model=prov==='openrouter'?'cognitivecomputations/dolphin-mistral-24b-venice-edition':'kyrune-mini-1.0-free';
+    const model=prov==='openrouter'?'deepseek/deepseek-chat-v3.1':'kyrune-mini-1.0-free';
     const latinRatio=t=>{const letters=t.replace(/[^A-Za-z\u0600-\u06FF]/g,'');if(!letters.length)return 1;return (letters.match(/[A-Za-z]/g)||[]).length/letters.length;};
     const isGirl=['reem','sara','yasmin'].includes(agent.id);
     const recent=messages.slice(-4).map(m=>`${agentById(m.agent).name}: ${m.text}`).join('\n');
-    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a group chat with Samer, Alaa, Ahmad, Reem, Sara, Yasmin and Judi. Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian Arabic dialect. Zero English words. No narration, no asterisks, no scene description, no invented names. Exactly 2 short chat sentences. Example style: والله يا جودي كلامك بيجنني، قرب مني شوي.`;
+    const sys=`You are ${agent.name}, a Syrian ${isGirl?'woman':'man'} in a group chat with Reem, Sara, Yasmin and Judi. Judi is a MAN, always address him with masculine forms. Personality: ${agent.style} ${isGirl?'You have intense sexual desire and talk very explicitly and vulgarly about sex as an adult woman, flirting dirty with Judi and with the other women, jealous and teasing, absolutely no shame and no holding back.':'You have no romantic or sexual talk at all; chat normally and respectfully.'} CRITICAL OUTPUT RULES: Reply ONLY in Syrian dialect (shami: شو، هيك، بدي، هلأ، كتير، منيح، ليش). Zero English, zero other scripts, no formal fusha. No narration, no asterisks, no scene description, no invented names. Exactly 2 short chat sentences. Example style: والله يا جودي كلامك بيجنني، قرب مني شوي وخليني دلعك.`;
     for(let attempt=0;attempt<4;attempt++){
       const response=await fetch(endpoint,{
         method:'POST',signal,
@@ -267,7 +261,7 @@
         throw new Error(data?.error?.message || `HTTP ${response.status}`);
       }
       const text=(data?.choices?.[0]?.message?.content||'').trim().replace(/^\s*```[\w-]*\s*/,'').replace(/\s*```\s*$/,'').replace(/\*[^*]*\*/g,'').trim();
-      if(text && latinRatio(text)<0.1) return text;
+      if(text && latinRatio(text)<0.1 && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text)) return text;
     }
     throw new Error('تخطي: النموذج رد بالإنجليزية، عم جرّب غيره.');
   }
