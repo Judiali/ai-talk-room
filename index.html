@@ -279,6 +279,7 @@
             }catch(e){}
           }
         }
+        try{await reader.cancel();}catch(e){}
         clearTimeout(timer); if(signal) signal.removeEventListener('abort',onAbort);
         const total=performance.now()-tSend, complete=performance.now()-t0;
         window.__saraTimings=window.__saraTimings||[];
@@ -361,51 +362,50 @@
     if(messages.length>MAX_MESSAGES) messages=messages.slice(-MAX_MESSAGES);
     saveMessages();render();
   }
-  async function runLoop(token){
-    while(running && token===loopToken){
-      const agent=chooseNextAgent();
-      activeAgent=agent.id;updateAgentStatus(agent.id,'يكتب الآن…');
-      setStatus(`${agent.name} يفكر ويكتب…`);
-      $('turnText').textContent=`الدور ${turnNumber+1}`;
-      requestInFlight=true;
-      try{
-        activeController = new AbortController();
-        const text=await askGemini(agent, activeController.signal);
-        activeController = null;
-        if(!running || token!==loopToken) break;
-        let image=null;
-        const lastJudi=[...messages].reverse().find(m=>m.agent==='judi');
-        const wantsPic=lastJudi && /صورة|صوري|صور/.test(lastJudi.text) && (Date.now()-lastJudi.time<180000);
-        if(GIRL_LOOK[agent.id] && (wantsPic || turnNumber%8===7)){
-          try{ image=await generateGirlImage(agent,activeController.signal); }catch(e){}
+  let replyQueue=[], processingQueue=false, requestSeq=0, activeRequestId=0;
+  async function processQueue(){
+    if(processingQueue) return;
+    if(!activeKey()){openSettings();toast('أضف مفتاح API أولًا.');return;}
+    processingQueue=true; running=true;
+    try{
+      while(replyQueue.length){
+        replyQueue.shift();
+        const requestId=++requestSeq; activeRequestId=requestId;
+        const agent=chooseNextAgent();
+        activeAgent=agent.id; updateAgentStatus(agent.id,'يكتب الآن…');
+        setStatus(`${agent.name} يفكر ويكتب…`);
+        $('turnText').textContent=`الدور ${turnNumber+1}`;
+        requestInFlight=true;
+        activeController=new AbortController();
+        try{
+          const text=await askGemini(agent, activeController.signal);
+          if(requestId!==activeRequestId) continue;
+          addMessage(agent,text,null); previousSpeaker=agent.id; turnNumber++;
+          setStatus('الحوار مستمر');
+        }catch(err){
+          if(requestId===activeRequestId && !(err&&err.name==='AbortError')){
+            setStatus(err.message,false); toast(err.message);
+          }
+        }finally{
+          if(requestId===activeRequestId){
+            activeController=null; requestInFlight=false; activeAgent=null;
+            updateAgentStatus(null,'');
+          }
         }
-        addMessage(agent,text,image);previousSpeaker=agent.id;turnNumber++;
-        setStatus('الحوار مستمر');
-        updateAgentStatus(null,'');
-        requestInFlight=false;
-        running=false;break;
-      }catch(err){
-        activeController = null;
-        requestInFlight=false;updateAgentStatus(null,'');
-        if(err && err.name==='AbortError') break;
-        setStatus(err.message,false);toast(err.message);
-        if(String(err.message).startsWith('تخطي')){continue;}
-        if(String(err.message).includes('حد الطلبات المجاني')) await sleep(60000);
-        else {stopRoom(false);break;}
       }
+    }finally{
+      processingQueue=false; running=false; requestInFlight=false; activeAgent=null;
+      updateAgentStatus(null,'');
+      if(replyQueue.length) processQueue();
     }
   }
-  function startRoom(){
-    if(running) return;
-    if(!activeKey()){openSettings();toast('أضف مفتاح API أولًا.');return;}
-    running=true;loopToken++;setStatus('يتم تجهيز أول متحدث…');
-    runLoop(loopToken);
-  }
+  function enqueueReply(){ replyQueue.push(1); processQueue(); }
+  function startRoom(){ enqueueReply(); }
   function stopRoom(showToast=true){
-    if(!running) return;
-    running=false;loopToken++;requestInFlight=false;activeAgent=null;
-    if(activeController){activeController.abort();activeController=null;}
-    updateAgentStatus(null,'');setStatus('تم إيقاف الحوار',false);
+    replyQueue=[]; activeRequestId=++requestSeq;
+    if(activeController){try{activeController.abort();}catch(e){} activeController=null;}
+    running=false; requestInFlight=false; activeAgent=null;
+    updateAgentStatus(null,''); setStatus('تم إيقاف الحوار',false);
     if(showToast) toast('توقف الحوار. السجل محفوظ على هذا الجهاز.');
   }
 
@@ -439,7 +439,7 @@
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
   $('clearChat').addEventListener('click',()=>{messages=[];saveMessages();render();closeSettings();toast('انمسحت المحادثة. شغّل من جديد.');});
-  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;window.__judiSendTime=performance.now();messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(running&&activeController){try{activeController.abort();}catch(e){} running=false;loopToken++;setTimeout(startRoom,100);} else if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
+  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;window.__judiSendTime=performance.now();messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';enqueueReply();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
   $('stopBtn').addEventListener('click',()=>stopRoom(true));
   $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
   document.addEventListener('visibilitychange',()=>{
