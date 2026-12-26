@@ -247,7 +247,7 @@
       const response=await fetch(endpoint,{
         method:'POST',signal,
         headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-        body:JSON.stringify({model,temperature:0.8,max_tokens:140,
+        body:JSON.stringify({model,temperature:0.8,max_tokens:90,provider:{sort:'throughput'},
           messages:[{role:'system',content:sys},
                     {role:'user',content:(recent?`Recent chat:\n${recent}\n\n`:'')+`Write ${agent.name}'s next message now, in Syrian Arabic only, 2 short sentences.`}]})
       });
@@ -403,7 +403,7 @@
     closeSettings();setStatus('أضف مفتاح API للبدء',false);toast('تم حذف المفتاح المحفوظ.');
   });
   $('clearChat').addEventListener('click',()=>{messages=[];saveMessages();render();closeSettings();toast('انمسحت المحادثة. شغّل من جديد.');});
-  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
+  $('sendBtn').addEventListener('click',()=>{const t=$('userText').value.trim();if(!t)return;messages.push({agent:'judi',text:t,time:Date.now()});saveMessages();render();$('userText').value='';if(running&&activeController){try{activeController.abort();}catch(e){} running=false;loopToken++;setTimeout(startRoom,100);} else if(!running)startRoom();});$('userText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click();});$('startBtn').addEventListener('click',startRoom);
   $('stopBtn').addEventListener('click',()=>stopRoom(true));
   $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
   document.addEventListener('visibilitychange',()=>{
