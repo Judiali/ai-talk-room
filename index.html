@@ -249,7 +249,7 @@
       const ctrl=new AbortController();
       const onAbort=()=>ctrl.abort();
       if(signal) signal.addEventListener('abort',onAbort);
-      const timer=setTimeout(()=>{ if(ttft===null) ctrl.abort(); },20000);
+      const timer=setTimeout(()=>{ if(ttft===null) ctrl.abort(); },5000);
       try{
         const response=await fetch(endpoint,{
           method:'POST',signal:ctrl.signal,
@@ -290,7 +290,7 @@
       }catch(err){
         clearTimeout(timer); if(signal) signal.removeEventListener('abort',onAbort);
         if(err && err.name==='AbortError' && ttft===null && !(signal&&signal.aborted))
-          throw new Error('مهلة 20 ثانية: ما وصل أول رد من DeepInfra.');
+          throw new Error('مهلة 5 ثواني: ما وصل أول رد من DeepInfra.');
         if(attempt===0 && err instanceof TypeError) continue;
         throw err;
       }
@@ -451,7 +451,7 @@
   render();
   if(!localStorage.getItem(STORAGE_KEY)) openSettings();
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    window.addEventListener('load',()=>navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{}));
   }
 })();
 </script>
