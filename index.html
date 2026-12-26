@@ -238,7 +238,7 @@
     const key=keyFor(prov);
     if(!key) throw new Error('أضف مفتاح API أولًا من الإعدادات.');
     const endpoint=prov==='openrouter'?'https://openrouter.ai/api/v1/chat/completions':'https://kyrune.red/api/v1/chat/completions';
-    const model=prov==='openrouter'?'deepseek/deepseek-chat-v3.1':'kyrune-mini-1.0-free';
+    const model=prov==='openrouter'?'qwen/qwen3-30b-a3b-instruct-2507':'kyrune-mini-1.0-free';
     const latinRatio=t=>{const letters=t.replace(/[^A-Za-z\u0600-\u06FF]/g,'');if(!letters.length)return 1;return (letters.match(/[A-Za-z]/g)||[]).length/letters.length;};
     const isGirl=['reem','sara','yasmin'].includes(agent.id);
     const recent=messages.slice(-12).map(m=>`${agentById(m.agent).name}: ${m.text}`).join('\n');
