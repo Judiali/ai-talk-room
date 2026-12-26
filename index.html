@@ -347,7 +347,7 @@
         setStatus('الحوار مستمر');
         updateAgentStatus(null,'');
         requestInFlight=false;
-        {if(messages.length && messages[messages.length-1].agent!=='judi'){const t0=Date.now();while(running && token===loopToken && Date.now()-t0<45000 && !(messages.length && messages[messages.length-1].agent==='judi')) await sleep(200);}}
+        {const seen=messages.length;while(running && token===loopToken && messages.length<=seen) await sleep(200);}
       }catch(err){
         activeController = null;
         requestInFlight=false;updateAgentStatus(null,'');
